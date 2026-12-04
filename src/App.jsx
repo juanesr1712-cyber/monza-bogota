@@ -326,18 +326,32 @@ const [filtroPuntajeMax, setFiltroPuntajeMax] = useState(100)
   const [torneos, setTorneos] = useState([])
   const [mostrarFormTorneo, setMostrarFormTorneo] = useState(false)
   const [nuevoTorneo, setNuevoTorneo] = useState('')
+const [partidos, setPartidos] = useState([])
+const [vistaActual, setVistaActual] = useState('jugadores')
+const [mostrarFormPartido, setMostrarFormPartido] = useState(false)
+const [nuevoPartido, setNuevoPartido] = useState({ fecha: '', rival: '', lugar: '' })
+const [partidoActivo, setPartidoActivo] = useState(null)
+const [convocados, setConvocados] = useState([])
 
-      const cargarTorneos = async () => {
-      const { data } = await supabase.from('torneos').select('*')
-      setTorneos(data || [])
-    }
-  const cargarJugadores = async () => {
-      const { data } = await supabase.from('jugadores').select('*, torneos(nombre)')
-      setJugadores(data || [])
-      setCargando(false)
-    }
+    const cargarTorneos = async () => {
+    const { data } = await supabase.from('torneos').select('*')
+    setTorneos(data || [])
+  }
+const cargarJugadores = async () => {
+    const { data } = await supabase.from('jugadores').select('*, torneos(nombre)')
+    setJugadores(data || [])
+    setCargando(false)
+  }
+const cargarPartidos = async () => {
+    const { data } = await supabase.from('partidos').select('*').order('fecha', { ascending: false })
+    setPartidos(data || [])
+  }
+const cargarConvocados = async (partidoId) => {
+    const { data } = await supabase.from('convocatorias').select('jugador_id').eq('partido_id', partidoId)
+    setConvocados(data ? data.map(c => c.jugador_id) : [])
+  }
 
-  useEffect(() => { cargarJugadores(); cargarTorneos() }, [])
+useEffect(() => { cargarJugadores(); cargarTorneos(); cargarPartidos() }, [])
 
     const guardarJugador = async (form) => {
       if (jugadorEditando) {
@@ -387,6 +401,24 @@ const logoutAdmin = () => {
     setMostrarFormTorneo(false)
     cargarTorneos()
   }
+const crearPartido = async () => {
+    if (!nuevoPartido.rival.trim() || !nuevoPartido.fecha) return alert('Fecha y rival son obligatorios')
+    const { error } = await supabase.from('partidos').insert([nuevoPartido])
+    if (error) return alert('Error creando partido: ' + error.message)
+    setNuevoPartido({ fecha: '', rival: '', lugar: '' })
+    setMostrarFormPartido(false)
+    cargarPartidos()
+  }
+const toggleConvocado = async (jugadorId) => {
+    if (!partidoActivo) return
+    if (convocados.includes(jugadorId)) {
+      await supabase.from('convocatorias').delete().eq('partido_id', partidoActivo.id).eq('jugador_id', jugadorId)
+      setConvocados(prev => prev.filter(id => id !== jugadorId))
+    } else {
+      await supabase.from('convocatorias').insert([{ partido_id: partidoActivo.id, jugador_id: jugadorId }])
+      setConvocados(prev => [...prev, jugadorId])
+    }
+  }
 
     const abrirEditar = (jugador) => {
       setJugadorEditando(jugador)
@@ -418,7 +450,13 @@ const logoutAdmin = () => {
       <div className="min-h-screen bg-gray-900 text-white">
         <div className="max-w-6xl mx-auto px-4 py-8">
 
-          {/* Header */}
+          {/* Navegación */}
+<div className="flex gap-2 mb-6">
+  <button onClick={() => setVistaActual('jugadores')} className={`px-4 py-2 rounded-xl font-semibold transition-colors ${vistaActual === 'jugadores' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>⚽ Jugadores</button>
+  <button onClick={() => setVistaActual('partidos')} className={`px-4 py-2 rounded-xl font-semibold transition-colors ${vistaActual === 'partidos' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>📅 Partidos</button>
+</div>
+
+{/* Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-3">
             <div>
               <h1 className="text-3xl font-black tracking-tight">⚽ Monza Bogotá</h1>
@@ -459,7 +497,7 @@ const logoutAdmin = () => {
   </button>
 )}
 
-       {esAdmin && <button
+          {esAdmin && <button
   onClick={() => { setJugadorEditando(null); setMostrarForm(true) }}
   className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl font-semibold transition-colors"
 >
@@ -467,6 +505,7 @@ const logoutAdmin = () => {
 </button>}
           </div>
           </div>
+        </div>
 
           {/* Filtros */}
           {/* Filtros */}
@@ -546,7 +585,9 @@ const logoutAdmin = () => {
 
           
 
-        <div className="mt-6" /> {/* Grid de jugadores */}
+                <div className="mt-6" />
+{vistaActual === 'jugadores' && (
+  <div>
           {cargando ? (
             <p className="text-gray-400 text-center py-20">Cargando...</p>
           ) : jugadoresFiltrados.length === 0 ? (
@@ -565,9 +606,79 @@ const logoutAdmin = () => {
               ))}
             </div>
           )}
-        </div>
+  </div>
+)}
 
-        {mostrarFormTorneo && (
+        {vistaActual === 'partidos' && (
+  <div>
+    <div className="flex justify-between items-center mb-4">
+      <h2 className="text-xl font-bold text-white">📅 Partidos</h2>
+      {esAdmin && <button onClick={() => setMostrarFormPartido(true)} className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl font-semibold transition-colors">+ Partido</button>}
+    </div>
+    {partidos.length === 0 ? (
+      <p className="text-gray-500 text-center py-20">No hay partidos. ¡Crea el primero!</p>
+    ) : (
+      <div className="flex flex-col gap-4">
+        {partidos.map(p => (
+          <div key={p.id} className="bg-gray-800 rounded-2xl p-4 border border-gray-700">
+            <div className="flex justify-between items-start mb-3">
+              <div>
+                <p className="text-white font-bold text-lg">vs {p.rival}</p>
+                <p className="text-gray-400 text-sm">{new Date(p.fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                {p.lugar && <p className="text-gray-500 text-sm">📍 {p.lugar}</p>}
+              </div>
+              <button onClick={() => { setPartidoActivo(p); cargarConvocados(p.id) }} className="bg-blue-700 hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-sm transition-colors">Ver convocatoria</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+    {partidoActivo && (
+      <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+        <div className="bg-gray-800 rounded-2xl p-6 w-full max-w-lg shadow-2xl border border-gray-700 max-h-[90vh] overflow-y-auto">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-white text-xl font-bold">Convocatoria — vs {partidoActivo.rival}</h2>
+            <button onClick={() => setPartidoActivo(null)} className="text-gray-400 hover:text-white text-2xl">✕</button>
+          </div>
+          <p className="text-gray-400 text-sm mb-4">{esAdmin ? 'Toca un jugador para agregarlo o quitarlo' : 'Jugadores convocados'}</p>
+          <div className="flex flex-col gap-2">
+            {jugadores.map(j => {
+              const estaConvocado = convocados.includes(j.id)
+              return (
+                <div key={j.id} onClick={() => esAdmin && toggleConvocado(j.id)} className={`flex items-center justify-between p-3 rounded-xl border transition-all ${estaConvocado ? 'bg-green-900 border-green-600' : 'bg-gray-900 border-gray-700'} ${esAdmin ? 'cursor-pointer hover:border-green-500' : ''}`}>
+                  <div>
+                    <p className="text-white font-semibold">{j.nombre}</p>
+                    <p className="text-gray-400 text-xs">{j.posicion_principal}</p>
+                  </div>
+                  <span className={`text-sm font-bold ${estaConvocado ? 'text-green-400' : 'text-gray-600'}`}>{estaConvocado ? '✓ Convocado' : '—'}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="text-gray-500 text-sm mt-4 text-center">{convocados.length} jugadores convocados</p>
+        </div>
+      </div>
+    )}
+    {mostrarFormPartido && (
+      <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+        <div className="bg-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl border border-gray-700">
+          <h2 className="text-white text-xl font-bold mb-4">Nuevo Partido</h2>
+          <div className="flex flex-col gap-3">
+            <input type="date" value={nuevoPartido.fecha} onChange={e => setNuevoPartido(prev => ({ ...prev, fecha: e.target.value }))} className="w-full bg-gray-900 text-white rounded-lg px-3 py-2 border border-gray-700 focus:border-blue-500 outline-none" />
+            <input placeholder="Rival" value={nuevoPartido.rival} onChange={e => setNuevoPartido(prev => ({ ...prev, rival: e.target.value }))} className="w-full bg-gray-900 text-white rounded-lg px-3 py-2 border border-gray-700 focus:border-blue-500 outline-none" />
+            <input placeholder="Lugar (opcional)" value={nuevoPartido.lugar} onChange={e => setNuevoPartido(prev => ({ ...prev, lugar: e.target.value }))} className="w-full bg-gray-900 text-white rounded-lg px-3 py-2 border border-gray-700 focus:border-blue-500 outline-none" />
+          </div>
+          <div className="flex gap-3 mt-4">
+            <button onClick={() => setMostrarFormPartido(false)} className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg transition-colors">Cancelar</button>
+            <button onClick={crearPartido} className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg font-semibold transition-colors">Crear</button>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+)}
+
+{mostrarFormTorneo && (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
       <div className="bg-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl border border-gray-700">
         <h2 className="text-white text-xl font-bold mb-4">Nuevo Torneo</h2>
