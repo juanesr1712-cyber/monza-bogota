@@ -419,7 +419,7 @@ const logoutAdmin = () => {
         <div className="max-w-6xl mx-auto px-4 py-8">
 
           {/* Header */}
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-3">
             <div>
               <h1 className="text-3xl font-black tracking-tight">⚽ Monza Bogotá</h1>
               <p className="text-gray-400 text-sm mt-1">{jugadores.length} jugadores registrados</p>
@@ -428,9 +428,10 @@ const logoutAdmin = () => {
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
               placeholder="Buscar por nombre o cédula..."
-              className="bg-gray-800 text-white border border-gray-700 rounded-full px-4 py-2 text-sm outline-none focus:border-blue-500 w-64"
+              className="bg-gray-800 text-white border border-gray-700 rounded-full px-4 py-2 text-sm outline-none focus:border-blue-500 w-full sm:w-64"
             />
 
+<div className="flex flex-wrap gap-2">
 {esAdmin ? (
   <>
     <button
@@ -465,7 +466,9 @@ const logoutAdmin = () => {
   + Agregar Jugador
 </button>}
           </div>
+          </div>
 
+          {/* Filtros */}
           {/* Filtros */}
           <div className="flex items-center gap-3 mb-4">
   <span className="text-gray-400 text-sm">Puntaje:</span>
