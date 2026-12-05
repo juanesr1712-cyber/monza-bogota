@@ -35,8 +35,9 @@
     )
   }
 
-  function TarjetaJugador({ jugador, onEditar, onEliminar, esAdmin, onVer }) {
+ function TarjetaJugador({ jugador, onEditar, onEliminar, esAdmin, onVer, convocatorias }) {
     const colorPos = COLORES_POSICION[jugador.posicion_principal] || 'bg-gray-500'
+const partidosConvocado = convocatorias ? convocatorias.filter(c => c.jugador_id === jugador.id) : []
     const secundarias = jugador.posiciones_secundarias
       ? jugador.posiciones_secundarias.split(',').map(p => p.trim()).filter(Boolean)
       : []
@@ -61,7 +62,15 @@
           {esAdmin && <PuntajeBadge puntaje={jugador.puntaje} />}
         </div>
 
-        {secundarias.length > 0 && (
+        {partidosConvocado.length > 0  && (
+  <div className="flex flex-wrap gap-1">
+    {partidosConvocado.map(c => (
+      <span key={c.partido_id} className="bg-green-800 text-green-300 text-xs px-2 py-0.5 rounded-full">
+        ✓ vs {c.partidos?.rival}
+      </span>
+    ))}
+  </div>
+)}
           <div className="flex flex-wrap gap-1">
             {secundarias.map(pos => (
               <span key={pos} className="bg-gray-700 text-gray-300 text-xs px-2 py-0.5 rounded-full">
@@ -69,7 +78,7 @@
               </span>
             ))}
           </div>
-            )}
+          
 
              <div className="flex items-center gap-1 mt-1">
   {jugador.torneo_id ? (
@@ -332,6 +341,7 @@ const [mostrarFormPartido, setMostrarFormPartido] = useState(false)
 const [nuevoPartido, setNuevoPartido] = useState({ fecha: '', rival: '', lugar: '' })
 const [partidoActivo, setPartidoActivo] = useState(null)
 const [convocados, setConvocados] = useState([])
+const [todasConvocatorias, setTodasConvocatorias] = useState([])
 
     const cargarTorneos = async () => {
     const { data } = await supabase.from('torneos').select('*')
@@ -351,7 +361,12 @@ const cargarConvocados = async (partidoId) => {
     setConvocados(data ? data.map(c => c.jugador_id) : [])
   }
 
-useEffect(() => { cargarJugadores(); cargarTorneos(); cargarPartidos() }, [])
+const cargarTodasConvocatorias = async () => {
+    const { data } = await supabase.from('convocatorias').select('jugador_id, partido_id, partidos(rival, fecha)')
+    setTodasConvocatorias(data || [])
+  }
+
+useEffect(() => { cargarJugadores(); cargarTorneos(); cargarPartidos(); cargarTodasConvocatorias() }, [])
 
     const guardarJugador = async (form) => {
       if (jugadorEditando) {
@@ -602,6 +617,7 @@ const toggleConvocado = async (jugadorId) => {
   onEliminar={eliminarJugador}
   esAdmin={esAdmin}
   onVer={setJugadorViendo}
+  convocatorias={todasConvocatorias}
 />
               ))}
             </div>
