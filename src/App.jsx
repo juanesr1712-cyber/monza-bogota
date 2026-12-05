@@ -58,7 +58,7 @@
               </span>
             </div>
           </div>
-          <PuntajeBadge puntaje={jugador.puntaje} />
+          {esAdmin && <PuntajeBadge puntaje={jugador.puntaje} />}
         </div>
 
         {secundarias.length > 0 && (
@@ -716,7 +716,7 @@ const toggleConvocado = async (jugadorId) => {
       </div>
       <div className="space-y-3 text-sm">
         <div className="flex justify-between"><span className="text-gray-400">Posición</span><span className="text-white">{jugadorViendo.posicion_principal}</span></div>
-        <div className="flex justify-between"><span className="text-gray-400">Puntaje</span><span className="text-white font-bold">{jugadorViendo.puntaje}/100</span></div>
+{esAdmin && <div className="flex justify-between"><span className="text-gray-400">Puntaje</span><span className="text-white font-bold">{jugadorViendo.puntaje}/100</span></div>}
         <div className="flex justify-between"><span className="text-gray-400">Cédula</span><span className="text-white">{jugadorViendo.cedula}</span></div>
         <div className="flex justify-between"><span className="text-gray-400">Torneo</span><span className="text-white">{jugadorViendo.torneos?.nombre || 'Agente libre'}</span></div>
         {jugadorViendo.posiciones_secundarias && <div className="flex justify-between"><span className="text-gray-400">Pos. secundarias</span><span className="text-white">{jugadorViendo.posiciones_secundarias}</span></div>}
