@@ -433,6 +433,7 @@ const toggleConvocado = async (jugadorId) => {
       await supabase.from('convocatorias').insert([{ partido_id: partidoActivo.id, jugador_id: jugadorId }])
       setConvocados(prev => [...prev, jugadorId])
     }
+    await cargarTodasConvocatorias()
   }
 
     const abrirEditar = (jugador) => {
