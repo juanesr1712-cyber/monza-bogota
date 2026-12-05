@@ -342,6 +342,7 @@ const [nuevoPartido, setNuevoPartido] = useState({ fecha: '', rival: '', lugar: 
 const [partidoActivo, setPartidoActivo] = useState(null)
 const [convocados, setConvocados] = useState([])
 const [todasConvocatorias, setTodasConvocatorias] = useState([])
+const [filtroSinPartido, setFiltroSinPartido] = useState(false)
 
     const cargarTorneos = async () => {
     const { data } = await supabase.from('torneos').select('*')
@@ -452,10 +453,14 @@ const toggleConvocado = async (jugadorId) => {
 })
 
 .filter(j => j.puntaje >= filtroPuntajeMin && j.puntaje <= filtroPuntajeMax)
-  .filter(j => {
+   .filter(j => {
     if (!busqueda) return true
     const b = busqueda.toLowerCase()
     return j.nombre.toLowerCase().includes(b) || (j.cedula || '').includes(b)
+  })
+  .filter(j => {
+    if (!filtroSinPartido) return true
+    return !todasConvocatorias.some(c => c.jugador_id === j.id)
   })
       .sort((a, b) => {
         if (filtroOrden === 'puntaje') return b.puntaje - a.puntaje
@@ -546,11 +551,17 @@ const toggleConvocado = async (jugadorId) => {
    className="w-16 bg-gray-800 text-white border border-gray-700 rounded-lg px-2 py-1 text-sm outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
     placeholder="Max"
   />
-  <button
+   <button
     onClick={() => { setFiltroPuntajeMin(0); setFiltroPuntajeMax(100) }}
     className="text-gray-500 text-xs hover:text-white transition-colors"
   >
     Resetear
+  </button>
+  <button
+    onClick={() => setFiltroSinPartido(prev => !prev)}
+    className={`text-xs px-3 py-1 rounded-full border transition-colors ${filtroSinPartido ? 'bg-orange-600 border-orange-500 text-white' : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-500'}`}
+  >
+    Sin partido
   </button>
 </div>
           <div className="flex flex-wrap gap-3 mb-6">
