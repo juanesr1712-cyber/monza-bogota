@@ -627,7 +627,10 @@ const toggleConvocado = async (jugadorId) => {
                 <p className="text-gray-400 text-sm">{new Date(p.fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                 {p.lugar && <p className="text-gray-500 text-sm">📍 {p.lugar}</p>}
               </div>
-              <button onClick={() => { setPartidoActivo(p); cargarConvocados(p.id) }} className="bg-blue-700 hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-sm transition-colors">Ver convocatoria</button>
+             <div className="flex gap-2">
+  <button onClick={() => { setPartidoActivo(p); cargarConvocados(p.id) }} className="bg-blue-700 hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-sm transition-colors">Ver convocatoria</button>
+  {esAdmin && <button onClick={async () => { if(confirm('¿Eliminar este partido?')) { await supabase.from('partidos').delete().eq('id', p.id); cargarPartidos() } }} className="bg-red-800 hover:bg-red-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Eliminar</button>}
+</div>
             </div>
           </div>
         ))}
